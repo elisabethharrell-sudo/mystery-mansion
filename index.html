@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mansion Organizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Oswald:wght@500;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#D7E2D0; --surface:#F4F7F1; --ink:#1E2A21; --muted:#56665B; --line:#B7C6B0; --accent:#8E1A3E; --focus:#C2410C;
+  --body:#2E3230; --body-edge:#1C1F1E; --well:#232725; --fkey:#A3214A; --nkey:#E26A22; --lcd:#A9B699; --lcd-ink:#1D2717;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111915; --surface:#1A251F; --ink:#E5ECE3; --muted:#9BAD9F; --line:#2E3D33; --accent:#E7799A; --focus:#FDBA74;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111915; --surface:#1A251F; --ink:#E5ECE3; --muted:#9BAD9F; --line:#2E3D33; --accent:#E7799A; --focus:#FDBA74;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.5;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+.wrap{max-width:1140px;margin:0 auto;padding:18px 14px 48px;display:grid;gap:22px}
+@media (min-width:920px){
+  .wrap{grid-template-columns:440px minmax(0,1fr);align-items:start;column-gap:32px}
+  .left{position:sticky;top:calc(16px + env(safe-area-inset-top,0px))}
+}
+header{grid-column:1/-1}
+h1{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;font-size:1.75rem;line-height:1.1;margin:0}
+header p{margin:4px 0 0;color:var(--muted);max-width:60ch}
+
+/* turn bar */
+.turnbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:16px}
+.who{display:flex;align-items:center;gap:8px;font-weight:700;flex:1 1 auto;min-width:0}
+.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--line)}
+.pips{display:flex;gap:6px;align-items:center}
+.pips small{color:var(--muted);margin-right:2px}
+.pip{width:24px;height:24px;border-radius:50%;border:2px solid var(--muted);background:transparent;padding:0;cursor:pointer}
+.pip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink)}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* the device */
+.device{filter:drop-shadow(0 12px 18px rgba(0,0,0,.3))}
+.lid{background:linear-gradient(170deg,#9E2148,#7A1534);border:2px solid #65102B;border-radius:20px 20px 6px 6px;padding:18px 20px 22px;color:#FCEFF3;min-height:168px;display:flex;flex-direction:column;gap:8px;transition:background .6s}
+.lid .speaker-label{font-size:.85rem;opacity:.8;display:flex;align-items:center;gap:8px}
+.lid .speaker-label .dot{box-shadow:none}
+.lid .caption{font-size:1.08rem;line-height:1.45;margin:0}
+.lid.win{background:linear-gradient(170deg,#C79A1E,#8E6A0C)}
+.hinge{height:22px;margin:0 16px;background:#383D3A;border-radius:4px;position:relative}
+.hinge::before,.hinge::after{content:"";position:absolute;top:-2px;width:34px;height:26px;background:#9A9C97;border-radius:6px}
+.hinge::before{left:-18px}.hinge::after{right:-18px}
+.body{background:var(--body);border:2px solid var(--body-edge);border-radius:6px 6px 20px 20px;padding:18px 14px 20px;display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:start}
+.grille{width:58px;height:120px;margin-top:6px;background:repeating-linear-gradient(to bottom,#151817 0 4px,transparent 4px 9px);-webkit-mask:radial-gradient(ellipse 50% 50% at 50% 50%,#000 98%,transparent 100%);mask:radial-gradient(ellipse 50% 50% at 50% 50%,#000 98%,transparent 100%)}
+.grille.talking{animation:pulse .5s ease-in-out 4 alternate}
+@keyframes pulse{to{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.grille.talking{animation:none}.lid{transition:none}}
+.controls{display:grid;gap:12px}
+.row{display:grid;gap:8px;background:var(--well);padding:8px;border-radius:10px}
+.frow{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nrow{grid-template-columns:repeat(4,minmax(0,1fr)) 1.35fr}
+.key{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;color:#fff;border:none;border-radius:10px;min-height:50px;padding:4px 2px;line-height:1.02;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.5);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.key:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.5)}
+.key:focus-visible{outline:3px solid #FFD166;outline-offset:2px}
+.fkey{background:var(--fkey);font-size:.82rem}
+.nkey{background:var(--nkey);font-size:1.45rem;border-radius:12px 12px 22px 22px}
+.enter{background:var(--nkey);border-radius:999px;font-size:1rem}
+.lcd{background:var(--lcd);color:var(--lcd-ink);font-family:VT323,"Courier New",monospace;font-size:1.5rem;line-height:1.08;border:4px solid #181B1A;border-radius:10px;padding:8px 12px;min-height:80px;box-shadow:inset 0 2px 7px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;touch-action:none;overflow-wrap:anywhere}
+.lcd .status{min-height:1.1em}
+.lcd .input{opacity:.8}
+.lcd.secret{cursor:pointer;background:#B8C3A6}
+.lcd.dim{opacity:.55}
+.toggles{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:.95rem}
+.toggles label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.toggles input{width:18px;height:18px;accent-color:var(--accent)}
+
+/* panels */
+.tabs{display:flex;gap:2px;border-bottom:2px solid var(--line);overflow-x:auto}
+.tab{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:500;font-size:1.1rem;background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;padding:8px 14px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+.panel{padding-top:16px}
+.panel[hidden]{display:none}
+.hint{color:var(--muted);margin:0 0 12px;max-width:65ch}
+
+.map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.entrance{grid-column:2;text-align:center;border:1px dashed var(--line);border-radius:10px;padding:6px;color:var(--muted);font-size:.9rem;background:repeating-conic-gradient(var(--line) 0 25%,transparent 0 50%) 0 0/16px 16px}
+.entrance span{background:var(--bg);padding:2px 8px;border-radius:6px}
+.room{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 9px 10px;min-height:118px;display:flex;flex-direction:column}
+.room.closed{background:transparent;border-style:dashed}
+.room header{display:flex;align-items:baseline;justify-content:space-between;gap:6px;grid-column:auto}
+.room .num{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;font-size:1.45rem;line-height:1}
+.room .rname{font-weight:700;font-size:.92rem;margin:2px 0 4px;line-height:1.2}
+.tag{font-size:.75rem;border-radius:999px;padding:1px 7px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.lock{border-color:var(--accent);color:var(--accent)}
+.chip{display:flex;gap:6px;width:100%;text-align:left;background:none;border:none;border-radius:6px;padding:3px 2px;cursor:pointer;font-size:.86rem;line-height:1.25}
+.chip:hover{background:var(--bg)}
+.chip b{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:500;color:var(--accent);min-width:2.2em}
+.typeit{margin-top:auto;background:none;border:none;color:var(--accent);font-weight:700;text-align:left;padding:4px 0 0;cursor:pointer;font-size:.88rem}
+
+.log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.log li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:10px}
+.log .meta{color:var(--muted);font-size:.85rem}
+.empty{color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:16px}
+
+.rules{max-width:66ch}
+.rules h2{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:500;font-size:1.25rem;margin:18px 0 4px}
+.rules h2:first-child{margin-top:0}
+.rules p,.rules ul{margin:0 0 8px}
+.rules ul{padding-left:1.2em}
+
+/* setup sheet */
+.sheet{position:fixed;inset:0;background:rgba(10,14,12,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.sheet[hidden]{display:none}
+.card{background:var(--surface);color:var(--ink);border-radius:16px;padding:20px;width:min(440px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.card h2{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;font-size:1.5rem;margin:0 0 4px}
+.seg{display:flex;gap:6px;margin:8px 0 14px}
+.seg button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px;cursor:pointer;font-weight:700}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.names{display:grid;gap:8px;margin-bottom:16px}
+.names label{display:flex;align-items:center;gap:10px}
+.names input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit}
+.names select{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px;font:inherit}
+.actions{display:flex;gap:8px;justify-content:flex-end}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Mansion Organizer</h1>
+    <p>A stand-in for B. Emmet Redstone’s talking Electronic Organizer. Use it with your board, furniture, movers and clue cards. Every game, he hides his million dollars somewhere new.</p>
+  </header>
+
+  <div class="left">
+    <div class="turnbar" id="turnbar">
+      <div class="who"><span class="dot" id="whoDot"></span><span id="whoName">No game yet</span></div>
+      <div class="pips" id="pips"><small>Actions</small></div>
+      <button class="btn" id="endTurn">End turn</button>
+    </div>
+
+    <div class="device">
+      <div class="lid" id="lid">
+        <div class="speaker-label"><span class="dot" id="capDot"></span><span id="capWho">Mr. Redstone</span></div>
+        <p class="caption" id="caption" aria-live="polite">Press ON/RESET to start a new game.</p>
+      </div>
+      <div class="hinge" aria-hidden="true"></div>
+      <div class="body">
+        <div class="grille" id="grille" aria-hidden="true"></div>
+        <div class="controls">
+          <div class="row frow">
+            <button class="key fkey" data-k="on">ON/<br>RESET</button>
+            <button class="key fkey" data-k="yes">YES</button>
+            <button class="key fkey" data-k="no">NO</button>
+            <button class="key fkey" data-k="repeat">REPEAT/<br>CLEAR</button>
+          </div>
+          <div class="lcd" id="lcd" tabindex="0" aria-live="polite">
+            <div class="status" id="lcdStatus">PRESS ON/RESET</div>
+            <div class="input" id="lcdInput"></div>
+          </div>
+          <div class="row nrow">
+            <button class="key nkey" data-k="1">1</button>
+            <button class="key nkey" data-k="2">2</button>
+            <button class="key nkey" data-k="3">3</button>
+            <button class="key nkey" data-k="4">4</button>
+            <button class="key enter" data-k="enter">ENTER</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toggles">
+      <label><input type="checkbox" id="optVoice" checked> Read announcements aloud</label>
+      <label><input type="checkbox" id="optSound" checked> Beeps</label>
+    </div>
+  </div>
+
+  <main>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="t-map" aria-controls="p-map" aria-selected="true">Mansion</button>
+      <button class="tab" role="tab" id="t-log" aria-controls="p-log" aria-selected="false">Clues heard</button>
+      <button class="tab" role="tab" id="t-rules" aria-controls="p-rules" aria-selected="false">How to play</button>
+    </div>
+
+    <section class="panel" id="p-map" role="tabpanel" aria-labelledby="t-map">
+      <p class="hint">Tap a piece of furniture to type its number, then press ENTER to search it. Tap “Type room number” on an unopened room when someone walks in.</p>
+      <div class="map" id="map"></div>
+    </section>
+
+    <section class="panel" id="p-log" role="tabpanel" aria-labelledby="t-log" hidden>
+      <p class="hint">Clues announced to everyone. Private clues never appear here, so write those down yourself.</p>
+      <ol class="log" id="log"></ol>
+    </section>
+
+    <section class="panel rules" id="p-rules" role="tabpanel" aria-labelledby="t-rules" hidden>
+      <h2>Setting up</h2>
+      <p>Millionaire B. Emmet Redstone has invited you to his mansion and hidden a million dollars in one piece of his furniture. Find it first and the fortune is yours.</p>
+      <p>Shuffle the 10 clue cards and put them face down by the board. Keep all the furniture off to the side. Everyone puts a pawn at the front entrance, then press ON/RESET.</p>
+      <h2>Your turn</h2>
+      <p>You get three actions, in any mix:</p>
+      <ul>
+        <li><strong>Move</strong> into a neighboring room. If nobody has been in it yet, type its two-digit number (printed in the room’s corner) and press ENTER, then place the furniture it lists. Some rooms are locked. If you have a key card, show it, press YES and keep the card.</li>
+        <li><strong>Look</strong> at a piece of furniture in your room: type its three-digit number and press ENTER.</li>
+        <li><strong>Let’s talk</strong>: challenge another player in your room. Both roll, the higher roll takes one clue card of their choice, and ties go to the defender.</li>
+      </ul>
+      <p>Tap the circles beside your name to keep count. Searching and opening rooms fill them in for you. Press End turn when you’re done.</p>
+      <h2>What a search can turn up</h2>
+      <ul>
+        <li>A clue for everyone, read aloud and saved under “Clues heard.”</li>
+        <li>Three beeps: a private clue. Everyone else looks away while you press and hold the screen to read it.</li>
+        <li>Questions about two cards you hold. Answering YES to both might earn a private clue, or it might win you the game.</li>
+        <li>A clue card from the pile, a card taken from another player, a trapdoor back to the entrance, or nothing at all.</li>
+      </ul>
+      <h2>Winning</h2>
+      <p>Mr. Redstone’s million dollars is hidden in one piece of furniture, and claiming it takes one particular item card and one particular person card. Search the right piece while holding both, answer YES twice, and you win.</p>
+      <h2>Buttons</h2>
+      <p>REPEAT/CLEAR erases what you’ve typed, or repeats the last announcement if nothing is typed. ON/RESET starts a new game. On a keyboard, use 1–4, Enter, Y, N and Backspace. Your game is saved in this browser, so you can close the page and come back.</p>
+    </section>
+  </main>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle">New game</h2>
+    <p class="hint">How many players?</p>
+    <div class="seg" id="countSeg"></div>
+    <div class="names" id="names"></div>
+    <div class="actions">
+      <button class="btn" id="cancelSetup">Cancel</button>
+      <button class="btn primary" id="startGame">Start game</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const STORE = "mansion-organizer-v1";
+const AUDIO_DIR = "audio/";
+const FURN = {111:"dining chair",112:"dining chair",113:"dining table",114:"china cabinet",121:"sofa",122:"coffee table",123:"bed",124:"dresser",131:"small bookcase",132:"refrigerator",133:"sink",134:"oven",141:"kitchen table",142:"pool table",143:"pinball machine",144:"large bookcase",211:"hot tub",212:"treadmill",213:"piano",214:"telescope",221:"clock",222:"computer",223:"jukebox",224:"rug",231:"fireplace",232:"knight",233:"television",234:"fish tank",241:"floor lamp",242:"planter",243:"easel",244:"black armchair",311:"black armchair",312:"white armchair",313:"white armchair"};
+const CODES = Object.keys(FURN).map(Number);
+const ROOMS = [11,12,13,14,21,22,23,24,31];
+const LAYOUT = [[12,11,24],[13,31,23],[14,21,22]];
+const THEMES = [
+  {name:"Dining Room",core:[111,112,113,114]},
+  {name:"Kitchen",core:[132,133,134,141]},
+  {name:"Bedroom",core:[123,124]},
+  {name:"Living Room",core:[121,122,233]},
+  {name:"Game Room",core:[142,143,223]},
+  {name:"Library",core:[144,231,244,311]},
+  {name:"Fitness Room",core:[211,212]},
+  {name:"Studio",core:[213,243,312,313]},
+  {name:"Observatory",core:[214,222]}
+];
+const FLOATERS = [131,221,224,232,234,241,242];
+const PERSONS = ["Butler","Chauffeur","Cook","Maid"];
+const ITEMS = ["Letter","Map","Photos","Tape"];
+const CATS = [
+  {pos:"something you can sit or lie on",neg:"anything you can sit or lie on",m:[111,112,121,123,244,311,312,313]},
+  {pos:"something that plugs into the wall",neg:"anything that plugs into the wall",m:[132,134,143,211,212,222,223,233,234,241]},
+  {pos:"something with shelves or drawers",neg:"anything with shelves or drawers",m:[114,124,131,132,144,222]},
+  {pos:"something with a flat top you could set a glass on",neg:"anything with a flat top you could set a glass on",m:[113,122,124,141,142,222]},
+  {pos:"something that holds water",neg:"anything that holds water",m:[133,211,234,242]},
+  {pos:"something with glass in it",neg:"anything with glass in it",m:[114,143,214,221,233,234]}
+];
+const COLORS = [
+  {name:"Red",hex:"#C8302B"},{name:"Blue",hex:"#2E6CC7"},{name:"Green",hex:"#2F9A4C"},{name:"Yellow",hex:"#E0AE17"},
+  {name:"Purple",hex:"#7B4BB7"},{name:"Orange",hex:"#E26A22"}
+];
+const NOTHING = [
+  ["Nothing here but dust.","nothing_1"],
+  ["Just cobwebs and an old button.","nothing_2"],
+  ["You search every corner. Nothing useful.","nothing_3"],
+  ["Empty. I didn’t hide anything in there.","nothing_4"]
+];
+
+const nameCount = {};
+CODES.forEach(c => nameCount[FURN[c]] = (nameCount[FURN[c]]||0)+1);
+const fn = c => nameCount[FURN[c]] > 1 ? `${FURN[c]} marked ${c}` : FURN[c];
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+const slug = s => s.toLowerCase().replace(/ /g,"_");
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+/* ---------- state ---------- */
+let S = {game:null, buffer:"", pending:null, caption:"Press ON/RESET to start a new game.", clips:["press_on"], capWho:null, status:"PRESS ON/RESET", secret:null, voice:true, sound:true, tab:"map"};
+
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(S)); }catch(e){} }
+function load(){
+  try{ const raw = localStorage.getItem(STORE); if(raw){ const v = JSON.parse(raw); if(v && typeof v === "object") S = Object.assign(S, v); } }catch(e){}
+}
+
+/* ---------- game creation ---------- */
+function newGame(players){
+  const th = shuffle(THEMES.map(t => ({name:t.name, pieces:[...t.core]})));
+  for(const f of shuffle(FLOATERS)){
+    const min = Math.min(...th.map(t => t.pieces.length));
+    pick(th.filter(t => t.pieces.length === min)).pieces.push(f);
+  }
+  const rooms = {}, furn = {};
+  ROOMS.forEach((r,i) => {
+    rooms[r] = {name:th[i].name, pieces:th[i].pieces.sort((a,b)=>a-b), locked:false, unlocked:false, opened:false, triedLock:false};
+    th[i].pieces.forEach(c => furn[c] = {room:r});
+  });
+  shuffle(ROOMS.filter(r => r !== 11)).slice(0,2).forEach(r => rooms[r].locked = true);
+
+  const T = pick(CODES), RT = furn[T].room, item = pick(ITEMS), person = pick(PERSONS);
+  furn[T].o = {type:"treasure"};
+  let rest = shuffle(CODES.filter(c => c !== T));
+  const cardSpots = rest.filter(c => !rooms[furn[c].room].locked).slice(0,5);
+  cardSpots.forEach(c => furn[c].o = {type:"card", left:2});
+  rest = rest.filter(c => !cardSpots.includes(c));
+  const take = n => rest.splice(0,n);
+  // Trap doors and "take a clue" spots each go in a different room, never sharing one.
+  const usedRooms = new Set();
+  const spread = (n, make) => {
+    for(let k=0;k<n;k++){
+      const i = rest.findIndex(c => !usedRooms.has(furn[c].room));
+      const c = rest.splice(i,1)[0];
+      usedRooms.add(furn[c].room); furn[c].o = make();
+    }
+  };
+  spread(2, () => ({type:"steal", used:false}));
+  spread(2, () => ({type:"trap"}));
+  const pub = publicClues(T,RT,item,person);
+  take(12).forEach((c,i) => furn[c].o = {type:"public", text:pub[i].text, clip:pub[i].clip});
+  const pv = privateClues(T,RT,item,person);
+  // Every card question asks a different item + person pair, and none matches the money's pair.
+  const combos = shuffle(ITEMS.flatMap(it => PERSONS.map(pe => [it,pe]))).filter(([it,pe]) => !(it === item && pe === person));
+  take(3).forEach((c,i) => furn[c].o = {type:"gated", ask:combos[i][0], ask2:combos[i][1], text:pv.gated[i]});
+  take(4).forEach((c,i) => furn[c].o = {type:"private", text:pv.priv[i]});
+  rest.forEach(c => furn[c].o = {type:"nothing"});
+
+  S.game = {rooms, furn, truth:{T, RT, item, person}, drawn:0, players, turn:0, pips:[false,false,false], log:[], over:false};
+  S.buffer = ""; S.pending = null; S.secret = null;
+}
+
+function publicClues(T,RT,item,person){
+  const out = [];
+  const others = shuffle(ROOMS.filter(r => r !== RT));
+  others.slice(0,4).forEach(r => out.push({text:`The money is not hidden in room ${r}.`, clip:`c_room_${r}`}));
+  shuffle(CODES.filter(c => c !== T)).slice(0,3).forEach(c => out.push({text:`The money is not in the ${fn(c)}.`, clip:`c_furn_${c}`}));
+  shuffle(CATS.map((k,i) => ({k,i})).filter(x => !x.k.m.includes(T))).slice(0,2).forEach(x => out.push({text:`The money is not in ${x.k.neg}.`, clip:`c_cat_${x.i}`}));
+  const np = pick(PERSONS.filter(p => p !== person)), ni = pick(ITEMS.filter(p => p !== item));
+  out.push({text:`You won’t need the ${np} card to claim the money.`, clip:`c_no_${slug(np)}`});
+  out.push({text:`You won’t need the ${ni} card to claim the money.`, clip:`c_no_${slug(ni)}`});
+  const d = String(RT)[0], nd = pick(["1","2","3"].filter(x => x !== d));
+  out.push({text:`The money is in a room whose number does not start with ${nd}.`, clip:`c_start_${nd}`});
+  let k = 4;
+  while(out.length < 12){ const r = others[k++]; out.push({text:`The money is not hidden in room ${r}.`, clip:`c_room_${r}`}); }
+  return shuffle(out.slice(0,12));
+}
+
+function privateClues(T,RT,item,person){
+  const strong = shuffle([
+    `The money is hidden somewhere in room ${RT}.`,
+    `To claim the money, you’ll need the ${item} card.`,
+    `To claim the money, you’ll need the ${person} card.`
+  ]);
+  const pos = CATS.filter(k => k.m.includes(T));
+  const rs = shuffle(ROOMS.filter(r => r !== RT));
+  const medium = shuffle([
+    `The number on the hiding place ends in ${String(T).slice(-1)}.`,
+    `The money is in a room whose number starts with ${String(RT)[0]}.`,
+    `The money is not in room ${rs[0]} or room ${rs[1]}.`,
+    pos.length ? `The money is hidden in ${pick(pos).pos}.` : `The money is not in the ${fn(pick(CODES.filter(c => c !== T)))}.`
+  ]);
+  return {gated:[strong[0], strong[1], medium[0]], priv:[strong[2], medium[1], medium[2], medium[3]]};
+}
+
+/* ---------- sound ---------- */
+let actx = null;
+function beep(freq=880, dur=0.09, when=0){
+  if(!S.sound) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + when, o = actx.createOscillator(), g = actx.createGain();
+    o.type = "square"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t+dur+0.02);
+  }catch(e){}
+}
+
+/* Recorded voice: plays audio/<clip>.mp3 files one after another.
+   If the files aren't there (for example, when the page is opened on its own),
+   it falls back to the device's built-in voice. */
+const player = new Audio();
+player.preload = "auto";
+let seq = 0, recordedOK = null;
+function stopVoice(){
+  seq++;
+  try{ player.pause(); }catch(e){}
+  try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
+}
+function speak(text, clips){
+  stopVoice();
+  const gr = document.getElementById("grille");
+  gr.classList.remove("talking"); void gr.offsetWidth; gr.classList.add("talking");
+  if(!S.voice) return;
+  if(!clips || !clips.length || recordedOK === false) return deviceVoice(text);
+  const my = seq; let i = 0, started = false;
+  const next = () => {
+    if(my !== seq || i >= clips.length) return;
+    player.onended = next;
+    player.onerror = () => {
+      if(my !== seq) return;
+      if(!started){ recordedOK = false; deviceVoice(text); } else { i++; next(); }
+    };
+    player.src = AUDIO_DIR + clips[i++] + ".mp3";
+    const p = player.play();
+    if(p && p.then) p.then(() => { started = true; recordedOK = true; }).catch(err => {
+      if(my !== seq) return;
+      if(err && err.name === "NotAllowedError") return;
+      if(!started){ recordedOK = false; deviceVoice(text); }
+    });
+  };
+  next();
+}
+
+const MALE_GB = ["Daniel","Arthur","Oliver","Google UK English Male","Microsoft Ryan","Microsoft George","Microsoft Thomas","Microsoft Alfie","Microsoft Elliot","Microsoft Ethan","Malcolm"];
+const FEMALE = ["Kate","Serena","Stephanie","Martha","Hazel","Susan","Libby","Sonia","Maisie","Bella","Hollie","Abbi","Fiona","Female"];
+let voice = null, voiceIsMale = false;
+function chooseVoice(){
+  try{
+    const vs = speechSynthesis.getVoices(); if(!vs.length) return;
+    const gb = vs.filter(v => /en[-_]GB/i.test(v.lang));
+    voice = null; voiceIsMale = false;
+    for(const n of MALE_GB){ voice = gb.find(v => v.name.includes(n)) || null; if(voice){ voiceIsMale = true; break; } }
+    if(!voice){ voice = gb.find(v => /\bmale\b/i.test(v.name)) || null; if(voice) voiceIsMale = true; }
+    if(!voice){ voice = gb.find(v => !FEMALE.some(f => v.name.includes(f))) || null; if(voice) voiceIsMale = true; }
+    if(!voice) voice = gb[0] || null;
+  }catch(e){}
+}
+function deviceVoice(text){
+  if(!S.voice || !("speechSynthesis" in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/[“”]/g,""));
+    u.lang = "en-GB"; if(voice) u.voice = voice;
+    u.rate = 0.95; u.pitch = voiceIsMale ? 1 : 0.8;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+if("speechSynthesis" in window){
+  chooseVoice();
+  try{ speechSynthesis.addEventListener("voiceschanged", chooseVoice); }catch(e){ speechSynthesis.onvoiceschanged = chooseVoice; }
+}
+
+/* ---------- helpers ---------- */
+const cur = () => S.game ? S.game.players[S.game.turn] : null;
+function say(text, status, clips, opts={}){
+  S.caption = text; S.clips = clips || null; S.status = status || S.status;
+  S.capWho = opts.who === undefined ? (cur() ? S.game.turn : null) : opts.who;
+  if(!opts.keepSecret) S.secret = null;
+  if(!opts.silent) speak(text, S.clips);
+  save(); render();
+}
+function useAction(){ const p = S.game.pips; const i = p.indexOf(false); if(i > -1) p[i] = true; }
+function logClue(code, text){ S.game.log.unshift({who:cur() ? cur().name : "", piece:fn(code), code, text}); }
+function roomList(r){ return S.game.rooms[r].pieces.map(c => FURN[c]).join(", "); }
+function roomIntro(r){ const room = S.game.rooms[r]; return `This is the ${room.name.toLowerCase()}. You see the following: ${roomList(r)}.`; }
+function roomClips(r){ const room = S.game.rooms[r]; return [`room_${slug(room.name)}`, ...room.pieces.map(c => `f_${c}`)]; }
+function remindYesNo(){ beep(220,.15); say(S.pending.q + " Press YES or NO first.", "YES OR NO?", ["answer_first"]); }
+
+/* ---------- key handling ---------- */
+function press(k){
+  if(k === "on") return onReset();
+  if(!S.game){ beep(220,.15); return say("Press ON/RESET to start a new game.","PRESS ON/RESET",["press_on"],{who:null}); }
+  if(S.game.over && k !== "repeat"){ beep(220,.15); return say("The game is over. Press ON/RESET to play again.","GAME OVER",["game_over"]); }
+  if(/^[1-4]$/.test(k)){
+    if(S.pending) return remindYesNo();
+    beep(1200,.04);
+    if(S.buffer.length >= 3) S.buffer = "";
+    S.buffer += k; save(); return render();
+  }
+  if(k === "repeat"){
+    if(S.buffer){ S.buffer = ""; beep(500,.05); save(); return render(); }
+    beep(900,.05);
+    if(S.secret) return render();
+    return speak(S.caption, S.clips);
+  }
+  if(k === "yes" || k === "no") return answer(k === "yes");
+  if(k === "enter"){
+    if(S.pending) return remindYesNo();
+    const b = S.buffer; S.buffer = "";
+    if(b.length === 2) return enterRoom(Number(b));
+    if(b.length === 3) return search(Number(b));
+    beep(220,.15);
+    return say("Type a two-digit room number or a three-digit furniture number, then press ENTER.","ROOM ## OR PIECE ###",["need_number"]);
+  }
+}
+
+function onReset(){
+  beep(660,.08);
+  if(!S.game || S.game.over) return openSetup();
+  S.pending = {kind:"newgame", q:"Shall I hide my money somewhere new? This game will end."};
+  say(S.pending.q + " Press YES or NO.","NEW GAME? YES / NO",["new_game_q","yes_or_no"]);
+}
+
+function askCard(code, kind, card, second){
+  S.pending = {kind, code, second, q:`Do you have the ${card} card?`};
+  return say(S.pending.q + " Press YES or NO.", `${card.toUpperCase()}? YES / NO`, [`ask_${slug(card)}`,"yes_or_no"]);
+}
+
+function answer(yes){
+  const p = S.pending;
+  if(!p){ beep(220,.15); return say("There’s no question to answer right now.", "READY", ["no_question"]); }
+  beep(yes ? 1000 : 400, .07);
+  S.pending = null;
+  const g = S.game;
+  if(p.kind === "newgame"){
+    if(yes) return openSetup();
+    return say("Very well. The game goes on.","READY",["carry_on"]);
+  }
+  if(p.kind === "locked"){
+    if(yes){ g.rooms[p.room].unlocked = true; return openRoom(p.room, true); }
+    return say("Without a key, you can’t get in. Go back to the room you came from.", `ROOM ${p.room} LOCKED`, ["locked_no"]);
+  }
+  if(p.kind === "gate"){
+    const o = g.furn[p.code].o;
+    if(!yes) return say("Sorry.","SORRY",["sorry"]);
+    if(!p.second){
+      if(!o.ask2) o.ask2 = pick(ITEMS.includes(o.ask) ? PERSONS : ITEMS);
+      return askCard(p.code, "gate", o.ask2, true);
+    }
+    return privateClue(o.text);
+  }
+  if(p.kind === "t1" || p.kind === "t2"){
+    if(!yes) return say("Sorry.","SORRY",["sorry"]);
+    if(!p.second && p.kind === "t1") return askCard(p.code, "t1", g.truth.person, true);
+    g.over = true;
+    const n = cur() ? cur().name : "You";
+    [0,.12,.24,.36,.6].forEach((t,i) => beep([523,659,784,1047,1047][i], .14, t));
+    return say("You found the money. You win!", `WINNER: ${n.toUpperCase()}`, ["win"]);
+  }
+}
+
+function enterRoom(r){
+  const g = S.game, room = g.rooms[r];
+  if(!room){ beep(220,.15); return say(`There’s no room ${r}. Each room’s number is printed in its corner.`, `NO ROOM ${r}`, ["no_room"]); }
+  if(room.opened) return say(roomIntro(r), `ROOM ${r} OPEN`, roomClips(r));
+  if(room.locked && !room.unlocked){
+    useAction(); room.triedLock = true;
+    [0,.15].forEach(t => beep(300,.1,t));
+    S.pending = {kind:"locked", room:r, q:`Room ${r} is locked! Do you have a key card?`};
+    return say(S.pending.q + " Press YES or NO.", "KEY CARD? YES / NO", ["locked","yes_or_no"]);
+  }
+  openRoom(r, false);
+}
+
+function openRoom(r, fromKey){
+  const room = S.game.rooms[r];
+  if(!fromKey) useAction();
+  room.opened = true;
+  beep(784,.08); beep(988,.1,.1);
+  const lead = fromKey ? "Show your key card to everyone. The door creaks open. " : "";
+  say(`${lead}${roomIntro(r)}`, `ROOM ${r}: ${room.pieces.length} PIECES`, [...(fromKey ? ["key_open"] : []), ...roomClips(r)]);
+}
+
+function privateClue(text){
+  const n = cur() ? cur().name : "the searcher";
+  S.secret = text;
+  [0,.18,.36].forEach(t => beep(1400,.09,t));
+  say(`Private clue for ${n}! Everyone else, look away. ${n}, press and hold the screen to read it.`, "PRIVATE · HOLD TO READ", ["private"], {keepSecret:true});
+}
+
+function search(code){
+  const g = S.game;
+  if(!FURN[code]){ beep(220,.15); return say(`No furniture is numbered ${code}. Check it with the magnifier.`, `NO PIECE ${code}`, ["no_piece"]); }
+  const f = g.furn[code], o = f.o;
+  if(!g.rooms[f.room].opened){ beep(220,.15); return say(`The ${fn(code)} isn’t in the mansion yet. It appears when its room is opened.`, "NOT PLACED YET", ["not_placed"]); }
+  useAction();
+  const st = `SEARCH ${code}`;
+  switch(o.type){
+    case "treasure":
+      return askCard(code, "t1", g.truth.item, false);
+    case "card":
+      if(o.left <= 0) return say("Sorry, nothing more here.", st, ["searched_out"]);
+      if(g.drawn >= 10) return say("Sorry, the clue pile is empty.", st, ["pile_empty"]);
+      o.left--; g.drawn++;
+      beep(880,.08); beep(1175,.12,.1);
+      return say("You found a clue! Take the top card from the clue pile.", "TAKE A CLUE CARD", ["clue_card"]);
+    case "steal":
+      if(o.used) return say("Sorry, nothing more here.", st, ["searched_out"]);
+      o.used = true;
+      return say("Take any clue card you choose from another player.", "TAKE A CARD", ["steal"]);
+    case "trap":
+      [0,.1,.2].forEach((t,i) => beep(700-i*180,.12,t));
+      return say("Whoops! A trap door! Go to the entrance.", "TRAP DOOR!", ["trap"]);
+    case "public":
+      logClue(code, o.text);
+      return say(`A clue for everyone: ${o.text}`, "CLUE FOR ALL", o.clip ? ["for_everyone", o.clip] : null);
+    case "private":
+      return privateClue(o.text);
+    case "gated":
+      return askCard(code, "gate", o.ask, false);
+    default: {
+      const [t, c] = pick(NOTHING);
+      return say(t, st, [c]);
+    }
+  }
+}
+
+function endTurn(){
+  if(!S.game || S.game.over) return;
+  if(S.pending) return remindYesNo();
+  const g = S.game;
+  g.turn = (g.turn + 1) % g.players.length; g.pips = [false,false,false]; S.buffer = "";
+  beep(660,.06);
+  say(`${cur().name}, it’s your turn.`, `TURN: ${cur().name.toUpperCase()}`, ["next_turn"]);
+}
+
+/* ---------- setup sheet ---------- */
+let setupCount = 3, draft = [];
+function openSetup(){
+  const sheet = document.getElementById("sheet");
+  document.getElementById("cancelSetup").hidden = !S.game;
+  renderSetup(); sheet.hidden = false;
+  setTimeout(() => { const i = sheet.querySelector("input"); if(i) i.focus(); }, 30);
+}
+function renderSetup(){
+  const seg = document.getElementById("countSeg"); seg.innerHTML = "";
+  [1,2,3,4].forEach(n => {
+    const b = document.createElement("button"); b.textContent = n; b.setAttribute("aria-pressed", n === setupCount);
+    b.onclick = () => { keepNames(); setupCount = n; renderSetup(); }; seg.appendChild(b);
+  });
+  const box = document.getElementById("names"); box.innerHTML = "";
+  for(let i=0;i<setupCount;i++){
+    const prev = draft[i] || {name:`Player ${i+1}`, color:i};
+    const l = document.createElement("label");
+    l.innerHTML = `<span class="sr">Player ${i+1}</span>`;
+    const inp = document.createElement("input"); inp.value = prev.name; inp.maxLength = 18; inp.setAttribute("aria-label", `Player ${i+1} name`);
+    const sel = document.createElement("select"); sel.setAttribute("aria-label", `Player ${i+1} mover color`);
+    COLORS.forEach((c,ci) => { const o = document.createElement("option"); o.value = ci; o.textContent = c.name; if(ci === prev.color) o.selected = true; sel.appendChild(o); });
+    l.append(inp, sel); box.appendChild(l);
+  }
+}
+function keepNames(){
+  const ls = [...document.querySelectorAll("#names label")];
+  ls.forEach((l,i) => draft[i] = {name:l.querySelector("input").value.trim() || `Player ${i+1}`, color:Number(l.querySelector("select").value)});
+}
+function startGame(){
+  keepNames();
+  const players = draft.slice(0,setupCount).map(d => ({name:d.name, color:COLORS[d.color].hex}));
+  newGame(players);
+  document.getElementById("sheet").hidden = true;
+  [0,.1,.2].forEach((t,i) => beep([523,659,784][i],.1,t));
+  say(`Welcome to my mansion! I’m B. Emmet Redstone, and I’ve hidden a million dollars in one piece of my furniture. Find it, show me the right item card and the right person card, and the money is yours. Shuffle the clue cards face down and gather in the foyer. Happy hunting! ${players[0].name} goes first.`, "NEW GAME · READY", ["welcome"]);
+}
+
+/* ---------- render ---------- */
+let revealing = false;
+function render(){
+  const g = S.game, p = cur();
+  document.getElementById("whoName").textContent = g ? (g.over ? `${p.name} won!` : `${p.name}’s turn`) : "No game yet";
+  document.getElementById("whoDot").style.background = p ? p.color : "transparent";
+  const pips = document.getElementById("pips"); pips.querySelectorAll(".pip").forEach(x => x.remove());
+  (g ? g.pips : [false,false,false]).forEach((on,i) => {
+    const b = document.createElement("button"); b.className = "pip"; b.setAttribute("aria-pressed", on);
+    b.setAttribute("aria-label", `Action ${i+1} ${on ? "used" : "unused"}`); b.disabled = !g;
+    b.onclick = () => { g.pips[i] = !g.pips[i]; save(); render(); };
+    pips.appendChild(b);
+  });
+  document.getElementById("endTurn").disabled = !g || g.over;
+  const capP = S.capWho !== null && g && g.players[S.capWho];
+  document.getElementById("capDot").style.background = capP ? capP.color : "transparent";
+  document.getElementById("capWho").textContent = capP ? capP.name : "Mr. Redstone";
+  document.getElementById("caption").textContent = S.caption;
+  document.getElementById("lid").classList.toggle("win", !!(g && g.over));
+  const lcd = document.getElementById("lcd");
+  lcd.classList.toggle("secret", !!S.secret);
+  lcd.classList.toggle("dim", !g);
+  if(!revealing) document.getElementById("lcdStatus").textContent = S.status;
+  document.getElementById("lcdInput").textContent = revealing ? "" : (S.pending ? "" : (S.buffer ? "▸ " + S.buffer.padEnd(3,"_") : (g && !g.over ? "▸ ___" : "")));
+  ["map","log","rules"].forEach(t => {
+    document.getElementById("t-"+t).setAttribute("aria-selected", S.tab === t);
+    document.getElementById("p-"+t).hidden = S.tab !== t;
+  });
+  renderMap(); renderLog();
+}
+
+function renderMap(){
+  const map = document.getElementById("map"), g = S.game;
+  map.innerHTML = `<div></div><div class="entrance"><span>Front entrance</span></div><div></div>`;
+  LAYOUT.flat().forEach(r => {
+    const room = g ? g.rooms[r] : null;
+    const el = document.createElement("div");
+    el.className = "room" + (room && room.opened ? "" : " closed");
+    let tag = "";
+    if(room && room.locked && room.unlocked) tag = `<span class="tag">Unlocked</span>`;
+    else if(room && room.locked && room.triedLock) tag = `<span class="tag lock">Locked</span>`;
+    el.innerHTML = `<header><span class="num">${r}</span>${tag}</header>`;
+    if(room && room.opened){
+      const nm = document.createElement("div"); nm.className = "rname"; nm.textContent = room.name; el.appendChild(nm);
+      room.pieces.forEach(c => {
+        const b = document.createElement("button"); b.className = "chip";
+        b.innerHTML = `<b>${c}</b><span>${cap(FURN[c])}</span>`;
+        b.setAttribute("aria-label", `Type ${c}, ${FURN[c]}`);
+        b.onclick = () => typeCode(String(c));
+        el.appendChild(b);
+      });
+    } else {
+      const nm = document.createElement("div"); nm.className = "rname"; nm.style.color = "var(--muted)"; nm.style.fontWeight = "400";
+      nm.textContent = "Not opened yet"; el.appendChild(nm);
+      if(g && !g.over){
+        const b = document.createElement("button"); b.className = "typeit"; b.textContent = "Type room number";
+        b.onclick = () => typeCode(String(r)); el.appendChild(b);
+      }
+    }
+    map.appendChild(el);
+  });
+}
+function typeCode(s){
+  if(!S.game || S.game.over) return;
+  if(S.pending) return remindYesNo();
+  S.buffer = s; beep(1200,.04); save(); render();
+  if(window.matchMedia("(max-width: 919px)").matches) document.querySelector(".device").scrollIntoView({behavior:"smooth", block:"center"});
+}
+function renderLog(){
+  const log = document.getElementById("log"), g = S.game;
+  log.innerHTML = "";
+  if(!g || !g.log.length){ log.innerHTML = `<li class="empty">No clues yet. Public clues show up here as they’re announced.</li>`; return; }
+  g.log.forEach(e => {
+    const li = document.createElement("li");
+    li.innerHTML = `<div><div></div><div class="meta"></div></div>`;
+    li.firstChild.firstChild.textContent = e.text;
+    li.firstChild.lastChild.textContent = `${e.who ? e.who + " searched the " : "From the "}${e.piece.replace(/ marked \d+$/,"")} (${e.code})`;
+    log.appendChild(li);
+  });
+}
+
+/* ---------- private reveal (press and hold) ---------- */
+const lcdEl = document.getElementById("lcd");
+function showSecret(){ if(!S.secret) return; revealing = true; document.getElementById("lcdStatus").textContent = S.secret; document.getElementById("lcdInput").textContent = ""; }
+function hideSecret(){ if(!revealing) return; revealing = false; render(); }
+lcdEl.addEventListener("pointerdown", e => { if(S.secret){ e.preventDefault(); showSecret(); } });
+["pointerup","pointercancel","pointerleave"].forEach(ev => lcdEl.addEventListener(ev, hideSecret));
+lcdEl.addEventListener("contextmenu", e => { if(S.secret) e.preventDefault(); });
+lcdEl.addEventListener("keydown", e => { if(e.key === " " && S.secret){ e.preventDefault(); showSecret(); } });
+lcdEl.addEventListener("keyup", e => { if(e.key === " ") hideSecret(); });
+
+/* ---------- wiring ---------- */
+document.querySelectorAll(".key").forEach(b => b.addEventListener("click", () => press(b.dataset.k)));
+document.getElementById("endTurn").onclick = endTurn;
+document.getElementById("startGame").onclick = startGame;
+document.getElementById("cancelSetup").onclick = () => { document.getElementById("sheet").hidden = true; };
+["map","log","rules"].forEach(t => document.getElementById("t-"+t).onclick = () => { S.tab = t; save(); render(); });
+const ov = document.getElementById("optVoice"), os = document.getElementById("optSound");
+ov.onchange = () => { S.voice = ov.checked; if(!ov.checked) stopVoice(); save(); };
+os.onchange = () => { S.sound = os.checked; save(); };
+document.addEventListener("keydown", e => {
+  if(!document.getElementById("sheet").hidden){ if(e.key === "Enter" && e.target.tagName === "INPUT") startGame(); if(e.key === "Escape" && S.game) document.getElementById("sheet").hidden = true; return; }
+  if(e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if(/^[1-4]$/.test(k)) press(k);
+  else if(k === "enter" && e.target.tagName !== "BUTTON"){ e.preventDefault(); press("enter"); }
+  else if(k === "y") press("yes");
+  else if(k === "n") press("no");
+  else if(k === "backspace" || k === "escape"){ if(S.buffer){ S.buffer = S.buffer.slice(0,-1); save(); render(); } }
+});
+
+load();
+ov.checked = S.voice; os.checked = S.sound;
+if(S.game && !S.game.over){
+  S.caption = `Welcome back to my mansion! My million is still hidden right where I left it. ${S.pending ? S.pending.q + " Press YES or NO." : cur().name + ", it’s your turn."}`;
+  S.clips = S.pending ? null : ["welcome_back"];
+  S.capWho = S.game.turn;
+}
+render();
+})();
+</script>
+</body>
+</html>
